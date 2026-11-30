@@ -11,22 +11,30 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-
+import tensorflow as tf
 from birdnetlib.analyzer import Analyzer
 from birdnetlib import RecordingBuffer
 
 KS = [4, 8, 16, 32, "all"]
 synth_all = 100
 synth_ratios = [1, 2]
-re = 5
+re = 20
 c_values = [0.01, 0.1, 1.0, 10.0]
 
 
 # Load and embed
 def load_birdnet():
+    Interpreter = tf.lite.Interpreter
+
     # get rid of birdnet prints (prints a lot)
     with contextlib.redirect_stdout(io.StringIO()):
-        return Analyzer
+        analyzer = Analyzer()
+
+    analyzer.interpreter = Interpreter(model_path=analyzer.model_path, num_threads=1,
+                                       experimental_preserve_all_tensors=True)
+    analyzer.interpreter.allocate_tensors()
+
+    return analyzer
 
 
 def birdnet_embedding(wav_path, analyzer):
@@ -35,6 +43,7 @@ def birdnet_embedding(wav_path, analyzer):
     audio_48k = resample_poly(audio, 48000, sr).astype(np.float32)
 
     recording = RecordingBuffer(analyzer, audio_48k, 48000)
+
     with contextlib.redirect_stdout(io.StringIO()):
         recording.extract_embeddings()
 
@@ -56,6 +65,7 @@ def embed_folder(folder, analyzer):
 
 def cmd_embed(args):
     analyzer = load_birdnet()
+    # embed all crops
     for manifest in sorted(Path(args.crops).rglob("manifest.csv")):
         embed_folder(manifest.parent, analyzer)
 
@@ -101,7 +111,7 @@ def build_training_sets(k, rng, train, train_emb, synth_sets):
 
     sets = [{"condition": "real", "synth_set": "-", "X": real_X, "y": real_y}]
 
-    for name, (synth, synth_emb) in synth_sets.item():
+    for name, (synth, synth_emb) in synth_sets.items():
         # take the exact ratio not just k times ratio
         if k == "all":
             ratios = {f"real+synth{synth_all}":
@@ -128,6 +138,7 @@ def build_training_sets(k, rng, train, train_emb, synth_sets):
 def train_classifier(X, y, X_val, y_val):
     best_f1, best_C, best_model = -1, None, None
     for c in c_values:
+        # logistic regression clf trained on birdnet embeddings
         model = make_pipeline(StandardScaler(),
                               LogisticRegression(C=c, max_iter=2000, class_weight="balanced"))
         model.fit(X, y)

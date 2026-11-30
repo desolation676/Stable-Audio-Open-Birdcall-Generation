@@ -59,7 +59,7 @@ def crop_real(args):
             if a.wav_path not in cache:
                 cache = {a.wav_path: read_mono(a.wav_path)}
             x, sr = cache[a.wav_path]
-            n = int(SEG_S + sr)
+            n = int(SEG_S * sr)
 
             # we use annotations for SS and max energy for XC to find the best 3s call window
             if a.dataset == "soundscape":
