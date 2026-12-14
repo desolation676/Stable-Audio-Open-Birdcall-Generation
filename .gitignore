@@ -17,6 +17,7 @@ checkpoints/*
 !checkpoints/model_config_CA_specific.json
 !checkpoints/model_config_CA_general.json
 !checkpoints/model_config_no_prompt.json
+!checkpoints/model_config_CA_DC_general .json
 wandb/
 models/
 generations/

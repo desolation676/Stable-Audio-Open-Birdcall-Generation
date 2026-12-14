@@ -75,6 +75,7 @@ def main():
     bird_parser.add_argument('--val-seed', type=int, default=0)
     bird_parser.add_argument('--cache-dir', default=None)
     bird_parser.add_argument('--gate-alpha', default="manifest")
+    bird_parser.add_argument('--hidden-species', default=None)
     bird_args, remaining_argv = bird_parser.parse_known_args()
     sys.argv = [sys.argv[0]] + remaining_argv
 
@@ -107,8 +108,9 @@ def main():
         target_channels=model_config.get("audio_channels", 2),
         jitter=bird_args.jitter,
         overlap_margin_db=bird_args.overlap_margin_db,
-        cache_dir = bird_args.cache_dir,
-        gate_alpha=bird_args.gate_alpha
+        cache_dir=bird_args.cache_dir,
+        gate_alpha=bird_args.gate_alpha,
+        hidden_path=bird_args.hidden_species
     )
 
     # train
@@ -132,7 +134,9 @@ def main():
         "jitter": bird_args.jitter,
         "overlap_margin_db": bird_args.overlap_margin_db,
         "train_counts": train_ds.counts,
-        "train_species": train_ds.anchors.species.value_counts().to_dict()
+        "train_species": train_ds.anchors.species.value_counts().to_dict(),
+        "train_species_soundscape": train_ds.anchors[train_ds.anchors.dataset == "soundscape"].species.value_counts().to_dict(),
+        "hidden_species": json.load(open(bird_args.hidden_species)) if bird_args.hidden_species else None,
     }
 
     val_dataset_config = None
